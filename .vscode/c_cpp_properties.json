@@ -2,7 +2,11 @@
   "configurations": [
     {
       "name": "Linux",
-      "includePath": ["${workspaceFolder}/src/**"],
+      "includePath": [
+        "${workspaceFolder}/src/**",
+        "${workspaceFolder}/build/_deps/expected-src/include",
+        "${workspaceFolder}/build/_deps/fmt-src/include"
+      ],
       "compileCommands": "${workspaceFolder}/build/compile_commands.json",
       "compilerPath": "/usr/bin/g++-12",
       "defines": [],

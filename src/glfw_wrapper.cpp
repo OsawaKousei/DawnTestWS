@@ -1,4 +1,4 @@
-#include "glfw_context.hpp"
+#include "glfw_wrapper.hpp"
 
 #include <GLFW/glfw3.h>
 

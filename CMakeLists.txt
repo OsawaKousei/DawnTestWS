@@ -52,8 +52,8 @@ add_subdirectory("${CMAKE_SOURCE_DIR}/external/dawn/third_party/glfw" "${CMAKE_B
 
 add_executable(DawnTriangle
     src/main.cpp
-    src/glfw_context.hpp
-    src/glfw_context.cpp
+    src/glfw_wrapper.hpp
+    src/glfw_wrapper.cpp
     src/window_config.hpp
     src/window_service.hpp
     src/window_service.cpp

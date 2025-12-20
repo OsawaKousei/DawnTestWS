@@ -1,5 +1,5 @@
 #include "application_service.hpp"
-#include "glfw_context.hpp"
+#include "glfw_wrapper.hpp"
 #include "graphics_service.hpp"
 #include "window_config.hpp"
 #include "window_service.hpp"
