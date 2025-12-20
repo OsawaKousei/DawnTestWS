@@ -47,6 +47,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN apt-get update && apt-get install -y --no-install-recommends \
     zlib1g-dev \
     libxi-dev \
+    libglfw3-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # 5. 環境変数の設定

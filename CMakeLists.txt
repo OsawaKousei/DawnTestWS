@@ -62,39 +62,48 @@ endif()
 add_subdirectory(${DAWN_SOURCE_DIR} "${CMAKE_BINARY_DIR}/dawn_build")
 
 # --- 5. 実行ファイルの定義 ---
-add_executable(dawn_check src/main.cpp)
+# ホストのシステムライブラリ（GLFW, X11, Vulkan）を検索
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(GLFW REQUIRED glfw3)
+pkg_check_modules(X11 REQUIRED x11)
+
+add_executable(DawnTriangle src/main.cpp)
+
+# マクロ定義（GLFWのネイティブアクセス用）
+target_compile_definitions(DawnTriangle PRIVATE GLFW_EXPOSE_NATIVE_X11)
 
 # --- 6. コンパイルオプション ---
 # Sanitizer のオプション化
 option(ENABLE_SANITIZER "Enable address and undefined sanitizer" ON)
 
-target_compile_options(dawn_check PRIVATE 
+target_compile_options(DawnTriangle PRIVATE 
     -Wall -Wextra -Werror 
     -fno-omit-frame-pointer
 )
 
 if(ENABLE_SANITIZER)
-    target_compile_options(dawn_check PRIVATE -fsanitize=address,undefined)
-    target_link_options(dawn_check PRIVATE -fsanitize=address,undefined)
+    target_compile_options(DawnTriangle PRIVATE -fsanitize=address,undefined)
+    target_link_options(DawnTriangle PRIVATE -fsanitize=address,undefined)
 endif()
 
 # --- 7. インクルードパスの設定 ---
 # Dawn が生成するヘッダー (webgpu.h 等) は build/gen/include にあるため、
 # ターゲット dawn_headers からパスを引き継ぐのが最も安全です。
-target_include_directories(dawn_check PRIVATE
+target_include_directories(DawnTriangle PRIVATE
     ${DAWN_SOURCE_DIR}/include
+    ${GLFW_INCLUDE_DIRS}
+    ${X11_INCLUDE_DIRS}
 )
 
 # --- 8. ライブラリのリンク ---
 # dawn_native: WebGPUの実装本体
 # dawn_proc:   webgpu.h の関数ポインタを管理するプロシージャ
 # webgpu_cpp:  WebGPUの C++ ラッパー (wgpu::XXX)
-target_link_libraries(dawn_check
+target_link_libraries(DawnTriangle
     PRIVATE
     dawn_native
     dawn_proc
     webgpu_cpp
-    fmt::fmt
-    tl::expected
-    ${CMAKE_DL_LIBS}
+    ${GLFW_LIBRARIES}
+    ${X11_LIBRARIES}
 )
