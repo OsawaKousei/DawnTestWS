@@ -90,6 +90,8 @@ target_link_libraries(DawnTriangle
     dawn_native
     dawn_proc
     webgpu_cpp
+    fmt::fmt
+    tl::expected
     ${GLFW_LIBRARIES}
     ${X11_LIBRARIES}
 )
