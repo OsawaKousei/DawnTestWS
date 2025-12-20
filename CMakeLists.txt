@@ -67,7 +67,14 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(GLFW REQUIRED glfw3)
 pkg_check_modules(X11 REQUIRED x11 x11-xcb xcb)
 
-add_executable(DawnTriangle src/main.cpp)
+add_executable(DawnTriangle
+    src/main.cpp
+    src/window_config.hpp
+    src/window_service.hpp
+    src/window_service.cpp
+    src/graphics_service.hpp
+    src/graphics_service.cpp
+)
 
 # マクロ定義（GLFWのネイティブアクセス用）
 target_compile_definitions(DawnTriangle PRIVATE GLFW_EXPOSE_NATIVE_X11)
