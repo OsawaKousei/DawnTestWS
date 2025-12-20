@@ -2,7 +2,7 @@
 #include <iostream>
 #include <webgpu/webgpu_cpp.h>
 
-int main() {
+auto main() -> int {
   // Dawnのネイティブインスタンスを作成
   auto instance = std::make_unique<dawn::native::Instance>();
 

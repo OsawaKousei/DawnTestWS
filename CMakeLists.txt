@@ -1,13 +1,16 @@
 cmake_minimum_required(VERSION 3.22)
 project(DawnStaticBuild CXX)
 
-# --- 1. C++ 標準・ビルド基本設定 ---
+# --- 1. 開発支援設定 ---
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+# --- 2. C++ 標準・ビルド基本設定 ---
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # スタティックライブラリを他で再利用しやすくするため、-fPIC を付与
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# --- 2. Dawn ビルドオプション (add_subdirectory 前に CACHE で設定) ---
+# --- 3. Dawn ビルドオプション (add_subdirectory 前に CACHE で設定) ---
 # 基本戦略: 必要なもの以外すべて OFF にしてビルド速度と安定性を優先
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(DAWN_FETCH_DEPENDENCIES ON CACHE BOOL "" FORCE)
@@ -29,7 +32,7 @@ set(DAWN_ENABLE_BACKEND_D3D11 OFF CACHE BOOL "" FORCE)
 set(DAWN_ENABLE_BACKEND_D3D12 OFF CACHE BOOL "" FORCE)
 set(DAWN_ENABLE_BACKEND_METAL OFF CACHE BOOL "" FORCE)
 
-# --- 3. Dawn ソースの取り込み ---
+# --- 4. Dawn ソースの取り込み ---
 set(DAWN_SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/dawn")
 if(NOT EXISTS "${DAWN_SOURCE_DIR}/CMakeLists.txt")
     message(FATAL_ERROR "Dawn source not found. Please run your init/fetch script.")
@@ -38,17 +41,17 @@ endif()
 # Dawn プロジェクトの追加
 add_subdirectory(${DAWN_SOURCE_DIR} "${CMAKE_BINARY_DIR}/dawn_build")
 
-# --- 4. 実行ファイルの定義 ---
+# --- 5. 実行ファイルの定義 ---
 add_executable(dawn_check src/main.cpp)
 
-# --- 5. インクルードパスの設定 ---
+# --- 6. インクルードパスの設定 ---
 # Dawn が生成するヘッダー (webgpu.h 等) は build/gen/include にあるため、
 # ターゲット dawn_headers からパスを引き継ぐのが最も安全です。
 target_include_directories(dawn_check PRIVATE
     ${DAWN_SOURCE_DIR}/include
 )
 
-# --- 6. ライブラリのリンク ---
+# --- 7. ライブラリのリンク ---
 # dawn_native: WebGPUの実装本体
 # dawn_proc:   webgpu.h の関数ポインタを管理するプロシージャ
 # webgpu_cpp:  WebGPUの C++ ラッパー (wgpu::XXX)
@@ -59,6 +62,3 @@ target_link_libraries(dawn_check
     webgpu_cpp
     ${CMAKE_DL_LIBS}
 )
-
-# --- 7. 開発支援設定 ---
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
