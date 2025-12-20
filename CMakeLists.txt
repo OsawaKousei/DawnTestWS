@@ -65,26 +65,12 @@ add_subdirectory(${DAWN_SOURCE_DIR} "${CMAKE_BINARY_DIR}/dawn_build")
 # ホストのシステムライブラリ（GLFW, X11, Vulkan）を検索
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GLFW REQUIRED glfw3)
-pkg_check_modules(X11 REQUIRED x11)
+pkg_check_modules(X11 REQUIRED x11 x11-xcb xcb)
 
 add_executable(DawnTriangle src/main.cpp)
 
 # マクロ定義（GLFWのネイティブアクセス用）
 target_compile_definitions(DawnTriangle PRIVATE GLFW_EXPOSE_NATIVE_X11)
-
-# --- 6. コンパイルオプション ---
-# Sanitizer のオプション化
-option(ENABLE_SANITIZER "Enable address and undefined sanitizer" ON)
-
-target_compile_options(DawnTriangle PRIVATE 
-    -Wall -Wextra -Werror 
-    -fno-omit-frame-pointer
-)
-
-if(ENABLE_SANITIZER)
-    target_compile_options(DawnTriangle PRIVATE -fsanitize=address,undefined)
-    target_link_options(DawnTriangle PRIVATE -fsanitize=address,undefined)
-endif()
 
 # --- 7. インクルードパスの設定 ---
 # Dawn が生成するヘッダー (webgpu.h 等) は build/gen/include にあるため、

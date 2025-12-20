@@ -1,12 +1,13 @@
-#include <GLFW/glfw3.h>
-#include <GLFW/glfw3native.h>
+// clang-format off
 #include <dawn/dawn_proc.h>
 #include <dawn/native/DawnNative.h>
 #include <iostream>
 #include <vector>
 #include <webgpu/webgpu_cpp.h>
+#include <GLFW/glfw3.h>
+#include <GLFW/glfw3native.h>
+// clang-format on
 
-// 最小限のWGSLシェーダー
 const char *shaderCode = R"(
     @vertex
     fn vs_main(@builtin(vertex_index) in_vertex_index: u32) -> @builtin(position) vec4<f32> {
@@ -17,58 +18,83 @@ const char *shaderCode = R"(
         );
         return vec4<f32>(pos[in_vertex_index], 0.0, 1.0);
     }
-
     @fragment
     fn fs_main() -> @location(0) vec4<f32> {
         return vec4<f32>(1.0, 0.5, 0.3, 1.0);
     }
 )";
 
-auto main() -> int {
-  // 1. GLFWの初期化
+int main() {
   if (!glfwInit())
     return -1;
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+  // X11 の 32bit Visual を強制するために Alpha チャンネルを要求する
+  // glfwWindowHint(GLFW_RED_BITS, 8);
+  // glfwWindowHint(GLFW_GREEN_BITS, 8);
+  // glfwWindowHint(GLFW_BLUE_BITS, 8);
+  // glfwWindowHint(GLFW_ALPHA_BITS, 8);
+  // 透明度を許可することで 32bit Visual が選ばれやすくなる
+  glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
+
   GLFWwindow *window = glfwCreateWindow(800, 600, "Dawn WebGPU Triangle", nullptr, nullptr);
 
-  // 2. Dawnの関数ポインタの設定
   DawnProcTable procs = dawn::native::GetProcs();
   dawnProcSetProcs(&procs);
 
-  // 3. Instance / Adapter / Device の作成
-  auto instance = std::make_unique<dawn::native::Instance>();
-  instance->DiscoverDefaultAdapters();
-  auto adapters = instance->GetAdapters();
+  auto nativeInstance = std::make_unique<dawn::native::Instance>();
+  wgpu::RequestAdapterOptions options = {};
+  auto adapters = nativeInstance->EnumerateAdapters(&options);
   wgpu::Adapter adapter = wgpu::Adapter(adapters[0].Get());
   wgpu::Device device = wgpu::Device::Acquire(adapters[0].CreateDevice());
 
-  // 4. Surfaceの作成 (Linux/X11)
-  wgpu::SurfaceDescriptorFromXlibWindow xlibDesc;
+  // 1. Surfaceの作成
+  wgpu::SurfaceSourceXlibWindow xlibDesc;
   xlibDesc.display = glfwGetX11Display();
   xlibDesc.window = glfwGetX11Window(window);
 
   wgpu::SurfaceDescriptor surfaceDesc;
   surfaceDesc.nextInChain = &xlibDesc;
-  wgpu::Surface surface = wgpu::Instance(instance->Get()).CreateSurface(&surfaceDesc);
+  wgpu::Surface surface = wgpu::Instance(nativeInstance->Get()).CreateSurface(&surfaceDesc);
 
-  // 5. SwapChain (Surface Configuration)
+  // 【重要】2. ウィンドウを強制的に表示し、Xサーバに認識させる
+  glfwShowWindow(window);
+  glfwPollEvents(); // X11のイベントキューを処理してウィンドウを「マップ」させる
+
+  // 2. 最適なフォーマットの取得 (X11 BadMatch 対策)
+  wgpu::SurfaceCapabilities capabilities;
+  surface.GetCapabilities(adapter, &capabilities);
+  wgpu::TextureFormat preferredFormat = capabilities.formats[0];
+  std::cout << "Selected Surface Format: " << (int)preferredFormat << std::endl;
+
+  // 3. Surface の構成
+  // Surface設定の初期化
   wgpu::SurfaceConfiguration config = {};
   config.device = device;
-  config.format = wgpu::TextureFormat::BGRA8Unorm;
-  config.width = 800;
-  config.height = 600;
+  config.format = preferredFormat;
+  config.usage = wgpu::TextureUsage::RenderAttachment;
+
+  // 初期サイズ設定
+  // (とりあえず0にしておき、ループ内で正しいサイズを設定させる手もありますが、念のため取得)
+  int width, height;
+  glfwGetFramebufferSize(window, &width, &height);
+  config.width = (width > 0) ? width : 800;
+  config.height = (height > 0) ? height : 600;
+
   config.presentMode = wgpu::PresentMode::Fifo;
+  config.alphaMode = wgpu::CompositeAlphaMode::Opaque;
+
   surface.Configure(&config);
 
-  // 6. シェーダーとパイプラインの作成
-  wgpu::ShaderModuleWGSLDescriptor wgslDesc;
+  // 4. シェーダーの作成
+  wgpu::ShaderSourceWGSL wgslDesc;
   wgslDesc.code = shaderCode;
   wgpu::ShaderModuleDescriptor shaderModuleDesc;
   shaderModuleDesc.nextInChain = &wgslDesc;
   wgpu::ShaderModule shaderModule = device.CreateShaderModule(&shaderModuleDesc);
 
-  wgpu::ColorTargetState colorTarget;
-  colorTarget.format = wgpu::TextureFormat::BGRA8Unorm;
+  // 5. パイプラインの作成 (ここで preferredFormat を使用)
+  wgpu::ColorTargetState colorTarget = {}; // 宣言はここ1回だけにする
+  colorTarget.format = preferredFormat;
 
   wgpu::FragmentState fragmentState;
   fragmentState.module = shaderModule;
@@ -83,8 +109,7 @@ auto main() -> int {
   pipelineDesc.primitive.topology = wgpu::PrimitiveTopology::TriangleList;
 
   wgpu::RenderPipeline pipeline = device.CreateRenderPipeline(&pipelineDesc);
-
-  // 7. メインループ
+  // 6. メインループ
   while (!glfwWindowShouldClose(window)) {
     glfwPollEvents();
 
