@@ -27,54 +27,94 @@ const char *shaderCode = R"(
 int main() {
   if (!glfwInit())
     return -1;
+
+  // GLFW設定
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-  // X11 の 32bit Visual を強制するために Alpha チャンネルを要求する
-  // glfwWindowHint(GLFW_RED_BITS, 8);
-  // glfwWindowHint(GLFW_GREEN_BITS, 8);
-  // glfwWindowHint(GLFW_BLUE_BITS, 8);
-  // glfwWindowHint(GLFW_ALPHA_BITS, 8);
-  // 透明度を許可することで 32bit Visual が選ばれやすくなる
-  glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
+  glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE); // 32bit Visual対策
 
+  // 1. ウィンドウ作成 (Surface作成のために先に必要)
   GLFWwindow *window = glfwCreateWindow(800, 600, "Dawn WebGPU Triangle", nullptr, nullptr);
+  if (!window) {
+    glfwTerminate();
+    return -1;
+  }
 
+  // Dawn初期化
   DawnProcTable procs = dawn::native::GetProcs();
   dawnProcSetProcs(&procs);
-
   auto nativeInstance = std::make_unique<dawn::native::Instance>();
-  wgpu::RequestAdapterOptions options = {};
-  auto adapters = nativeInstance->EnumerateAdapters(&options);
-  wgpu::Adapter adapter = wgpu::Adapter(adapters[0].Get());
-  wgpu::Device device = wgpu::Device::Acquire(adapters[0].CreateDevice());
 
-  // 1. Surfaceの作成
+  // wgpu::Instance ラッパー作成
+  wgpu::Instance instance = wgpu::Instance(nativeInstance->Get());
+
+  // 2. Surfaceの作成 (Adapter選択の「前」に行うのが重要)
   wgpu::SurfaceSourceXlibWindow xlibDesc;
   xlibDesc.display = glfwGetX11Display();
   xlibDesc.window = glfwGetX11Window(window);
 
   wgpu::SurfaceDescriptor surfaceDesc;
   surfaceDesc.nextInChain = &xlibDesc;
-  wgpu::Surface surface = wgpu::Instance(nativeInstance->Get()).CreateSurface(&surfaceDesc);
+  wgpu::Surface surface = instance.CreateSurface(&surfaceDesc);
 
-  // 【重要】2. ウィンドウを強制的に表示し、Xサーバに認識させる
+  // 【重要】ウィンドウをマップさせる
   glfwShowWindow(window);
-  glfwPollEvents(); // X11のイベントキューを処理してウィンドウを「マップ」させる
+  glfwPollEvents();
 
-  // 2. 最適なフォーマットの取得 (X11 BadMatch 対策)
+  // 3. アダプタの検索と選択 (ここが修正の肝)
+  // Surfaceと互換性があり、かつパフォーマンスが高い(Discrete GPU)ものを探す
+  wgpu::RequestAdapterOptions options = {};
+  options.compatibleSurface = surface; // このSurfaceに描画できるものを優先
+
+  auto nativeAdapters = nativeInstance->EnumerateAdapters(&options);
+  wgpu::Adapter selectedAdapter;
+  bool found = false;
+
+  // 戦略: DiscreteGPU (NVIDIA/Radeon等) を最優先で探す
+  for (auto &nativeAdapter : nativeAdapters) {
+    wgpu::Adapter adapter = wgpu::Adapter(nativeAdapter.Get());
+    wgpu::AdapterInfo props;
+    adapter.GetInfo(&props);
+
+    // NVIDIA等の独立GPUが見つかったらそれを採用
+    if (props.adapterType == wgpu::AdapterType::DiscreteGPU) {
+      selectedAdapter = adapter;
+      found = true;
+      std::cout << "Selected Adapter: " << std::string_view(props.device) << " (Discrete GPU)"
+                << std::endl;
+      break;
+    }
+  }
+
+  // DiscreteGPUが見つからなければ、リストの先頭(Integrated GPU等)をフォールバックとして使う
+  if (!found && !nativeAdapters.empty()) {
+    selectedAdapter = wgpu::Adapter(nativeAdapters[0].Get());
+    wgpu::AdapterInfo props;
+    selectedAdapter.GetInfo(&props);
+    std::cout << "Selected Adapter (Fallback): " << std::string_view(props.device) << std::endl;
+  }
+
+  if (!selectedAdapter) {
+    std::cerr << "No suitable WebGPU adapter found." << std::endl;
+    return -1;
+  }
+
+  // デバイスの作成
+  wgpu::Device device = selectedAdapter.CreateDevice();
+
+  // --- これ以降は元のコードと同じ ---
+
+  // 4. 最適なフォーマットの取得
   wgpu::SurfaceCapabilities capabilities;
-  surface.GetCapabilities(adapter, &capabilities);
+  surface.GetCapabilities(selectedAdapter, &capabilities);
   wgpu::TextureFormat preferredFormat = capabilities.formats[0];
   std::cout << "Selected Surface Format: " << (int)preferredFormat << std::endl;
 
-  // 3. Surface の構成
-  // Surface設定の初期化
+  // Surface の構成
   wgpu::SurfaceConfiguration config = {};
   config.device = device;
   config.format = preferredFormat;
   config.usage = wgpu::TextureUsage::RenderAttachment;
 
-  // 初期サイズ設定
-  // (とりあえず0にしておき、ループ内で正しいサイズを設定させる手もありますが、念のため取得)
   int width, height;
   glfwGetFramebufferSize(window, &width, &height);
   config.width = (width > 0) ? width : 800;
@@ -85,15 +125,15 @@ int main() {
 
   surface.Configure(&config);
 
-  // 4. シェーダーの作成
+  // シェーダーの作成
   wgpu::ShaderSourceWGSL wgslDesc;
   wgslDesc.code = shaderCode;
   wgpu::ShaderModuleDescriptor shaderModuleDesc;
   shaderModuleDesc.nextInChain = &wgslDesc;
   wgpu::ShaderModule shaderModule = device.CreateShaderModule(&shaderModuleDesc);
 
-  // 5. パイプラインの作成 (ここで preferredFormat を使用)
-  wgpu::ColorTargetState colorTarget = {}; // 宣言はここ1回だけにする
+  // パイプラインの作成
+  wgpu::ColorTargetState colorTarget = {};
   colorTarget.format = preferredFormat;
 
   wgpu::FragmentState fragmentState;
@@ -109,12 +149,19 @@ int main() {
   pipelineDesc.primitive.topology = wgpu::PrimitiveTopology::TriangleList;
 
   wgpu::RenderPipeline pipeline = device.CreateRenderPipeline(&pipelineDesc);
-  // 6. メインループ
+
+  // メインループ
   while (!glfwWindowShouldClose(window)) {
     glfwPollEvents();
 
     wgpu::SurfaceTexture surfaceTexture;
     surface.GetCurrentTexture(&surfaceTexture);
+
+    // ウィンドウ最小化時などの対策
+    if (surfaceTexture.status != wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal) {
+      continue;
+    }
+
     wgpu::TextureView backbufferView = surfaceTexture.texture.CreateView();
 
     wgpu::CommandEncoder encoder = device.CreateCommandEncoder();
