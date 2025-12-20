@@ -12,7 +12,7 @@ auto main() -> int {
     return -1;
   }
 
-  // Map window before adapter selection (as per original logic)
+  // アダプタ選択の前にウィンドウをマップする（元のロジックに従う）
   (*windowService)->pollEvents();
 
   auto graphicsService = GraphicsService::create((*windowService)->getWindow());

@@ -12,7 +12,9 @@ auto WindowService::create(const WindowConfig &config)
     return tl::make_unexpected("Failed to initialize GLFW");
   }
 
+  // クライアントAPIを使用しない（WebGPU用）
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+  // フレームバッファを透明にする
   glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 
   GLFWwindow *const rawWindow =
@@ -26,7 +28,7 @@ auto WindowService::create(const WindowConfig &config)
 }
 
 WindowService::~WindowService() {
-  window_.reset(); // Destroy window first
+  window_.reset(); // ウィンドウを先に破棄
   glfwTerminate();
 }
 

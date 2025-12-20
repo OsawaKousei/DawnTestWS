@@ -9,6 +9,7 @@
 #include <vector>
 
 namespace {
+// シェーダーコード
 constexpr const char *kShaderCode = R"(
     @vertex
     fn vs_main(@builtin(vertex_index) in_vertex_index: u32) -> @builtin(position) vec4<f32> {
@@ -28,7 +29,7 @@ constexpr const char *kShaderCode = R"(
 
 auto GraphicsService::create(GLFWwindow *window)
     -> tl::expected<std::unique_ptr<GraphicsService>, std::string> {
-  // Use new to access private constructor
+  // privateコンストラクタにアクセスするために new を使用
   auto service = std::unique_ptr<GraphicsService>(new GraphicsService());
   auto result = service->initialize(window);
   if (!result) {
@@ -90,13 +91,13 @@ auto GraphicsService::resize(int width, int height) -> void {
 GraphicsService::GraphicsService() : procs_{} {}
 
 auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::string> {
-  // Dawn Init
+  // Dawn の初期化
   procs_ = dawn::native::GetProcs();
   dawnProcSetProcs(&procs_);
   nativeInstance_ = std::make_unique<dawn::native::Instance>();
   instance_ = wgpu::Instance(nativeInstance_->Get());
 
-  // Surface Creation
+  // サーフェスの作成
   wgpu::SurfaceSourceXlibWindow xlibDesc;
   xlibDesc.display = glfwGetX11Display();
   xlibDesc.window = glfwGetX11Window(window);
