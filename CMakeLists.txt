@@ -45,12 +45,8 @@ set(TINT_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
 set(TINT_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(DAWN_ENABLE_INSTALL ON CACHE BOOL "" FORCE)
 
-# バックエンドの最適化 (Vulkanのみに絞り、他を明示的にオフ)
+# バックエンド
 set(DAWN_ENABLE_BACKEND_VULKAN ON CACHE BOOL "" FORCE)
-set(DAWN_ENABLE_BACKEND_OPENGL OFF CACHE BOOL "" FORCE)
-set(DAWN_ENABLE_BACKEND_D3D11 OFF CACHE BOOL "" FORCE)
-set(DAWN_ENABLE_BACKEND_D3D12 OFF CACHE BOOL "" FORCE)
-set(DAWN_ENABLE_BACKEND_METAL OFF CACHE BOOL "" FORCE)
 
 # --- 4. Dawn ソースの取り込み ---
 set(DAWN_SOURCE_DIR "${CMAKE_SOURCE_DIR}/external/dawn")
@@ -65,7 +61,7 @@ add_subdirectory(${DAWN_SOURCE_DIR} "${CMAKE_BINARY_DIR}/dawn_build")
 # ホストのシステムライブラリ（GLFW, X11, Vulkan）を検索
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GLFW REQUIRED glfw3)
-pkg_check_modules(X11 REQUIRED x11 x11-xcb xcb)
+pkg_check_modules(X11 REQUIRED x11)
 
 add_executable(DawnTriangle
     src/main.cpp
