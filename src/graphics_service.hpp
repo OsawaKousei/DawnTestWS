@@ -51,8 +51,14 @@ public:
   auto resize(int width, int height) -> void;
 
 private:
-  GraphicsService();
+  struct PrivateKey {
+    explicit PrivateKey() = default;
+  };
 
+public:
+  explicit GraphicsService(PrivateKey);
+
+private:
   auto createPipeline() -> tl::expected<void, std::string>;
 
   wgpu::Instance instance_;

@@ -5,16 +5,21 @@
 #include <string>
 #include <tl/expected.hpp>
 
+class WindowService;
+class GraphicsService;
+
 class ApplicationService {
 public:
   /**
    * @brief ApplicationService のインスタンスを作成します
    *
-   * @param config ウィンドウ設定
+   * @param windowService WindowService のインスタンス
+   * @param graphicsService GraphicsService のインスタンス
    * @return 成功した場合は ApplicationService のユニークポインタ、失敗した場合はエラーメッセージ
    */
-  static auto create(const WindowConfig &config)
-      -> tl::expected<std::unique_ptr<ApplicationService>, std::string>;
+  static auto create(std::unique_ptr<WindowService> windowService,
+                     std::unique_ptr<GraphicsService> graphicsService)
+      -> std::unique_ptr<ApplicationService>;
 
   ~ApplicationService();
 
@@ -29,7 +34,15 @@ public:
   auto run() -> void;
 
 private:
-  ApplicationService();
+  struct PrivateKey {
+    explicit PrivateKey() = default;
+  };
+
+public:
+  explicit ApplicationService(PrivateKey, std::unique_ptr<WindowService> windowService,
+                              std::unique_ptr<GraphicsService> graphicsService);
+
+private:
   struct Impl;
   std::unique_ptr<Impl> impl_;
 };

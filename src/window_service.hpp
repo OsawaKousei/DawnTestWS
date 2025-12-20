@@ -66,6 +66,13 @@ public:
   [[nodiscard]] auto getFramebufferSize() const -> std::pair<int, int>;
 
 private:
-  explicit WindowService(GLFWwindow *window);
+  struct PrivateKey {
+    explicit PrivateKey() = default;
+  };
+
+public:
+  explicit WindowService(PrivateKey, GLFWwindow *window);
+
+private:
   UniqueWindow window_;
 };

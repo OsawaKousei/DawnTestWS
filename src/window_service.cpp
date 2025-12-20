@@ -24,7 +24,7 @@ auto WindowService::create(const WindowConfig &config)
     return tl::make_unexpected("Failed to create GLFW window");
   }
 
-  return std::unique_ptr<WindowService>(new WindowService(rawWindow));
+  return std::make_unique<WindowService>(PrivateKey{}, rawWindow);
 }
 
 WindowService::~WindowService() {
@@ -47,4 +47,4 @@ auto WindowService::getFramebufferSize() const -> std::pair<int, int> {
   return {width, height};
 }
 
-WindowService::WindowService(GLFWwindow *window) : window_(window) {}
+WindowService::WindowService(PrivateKey, GLFWwindow *window) : window_(window) {}

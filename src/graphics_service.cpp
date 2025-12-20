@@ -28,8 +28,7 @@ constexpr const char *kShaderCode = R"(
 } // namespace
 
 auto GraphicsService::create() -> tl::expected<std::unique_ptr<GraphicsService>, std::string> {
-  // privateコンストラクタにアクセスするために new を使用
-  auto service = std::unique_ptr<GraphicsService>(new GraphicsService());
+  auto service = std::make_unique<GraphicsService>(PrivateKey{});
 
   // Dawn の初期化
   service->instance_ = wgpu::CreateInstance();
@@ -173,7 +172,7 @@ auto GraphicsService::resize(int width, int height) -> void {
   surface_.Configure(&config);
 }
 
-GraphicsService::GraphicsService() = default;
+GraphicsService::GraphicsService(PrivateKey) {}
 
 auto GraphicsService::createPipeline() -> tl::expected<void, std::string> {
   wgpu::ShaderSourceWGSL wgslDesc;
