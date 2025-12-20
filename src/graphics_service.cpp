@@ -88,7 +88,7 @@ auto GraphicsService::resize(int width, int height) -> void {
   surface_.Configure(&config);
 }
 
-GraphicsService::GraphicsService() {}
+GraphicsService::GraphicsService() = default;
 
 auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::string> {
   // Dawn の初期化
@@ -120,14 +120,16 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
   AdapterData adapterData;
 
   auto onAdapterRequest = [](WGPURequestAdapterStatus status, WGPUAdapter adapter,
-                             WGPUStringView message, void *userdata, void *userdata2) {
+                             WGPUStringView message, void *userdata, void *userdata2) -> void {
     auto *data = static_cast<AdapterData *>(userdata);
     if (status == WGPURequestAdapterStatus_Success) {
       data->adapter = wgpu::Adapter::Acquire(adapter);
     } else {
-      std::string_view msg(message.data, message.length != WGPU_STRLEN
-                                             ? message.length
-                                             : (message.data ? strlen(message.data) : 0));
+      size_t length = message.length;
+      if (length == WGPU_STRLEN) {
+        length = message.data ? strlen(message.data) : 0;
+      }
+      const std::string_view msg(message.data, length);
       fmt::print(stderr, "Could not get WebGPU adapter: {}\n", msg.empty() ? "Unknown error" : msg);
     }
     data->requestEnded = true;
@@ -140,7 +142,7 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
   callbackInfo.userdata1 = &adapterData;
 
   wgpuInstanceRequestAdapter(
-      instance_.Get(), reinterpret_cast<const WGPURequestAdapterOptions *>(&options), callbackInfo);
+      instance_.Get(), &static_cast<const WGPURequestAdapterOptions &>(options), callbackInfo);
 
   while (!adapterData.requestEnded) {
     instance_.ProcessEvents();
@@ -150,7 +152,7 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
     return tl::make_unexpected("Failed to create WebGPU adapter");
   }
 
-  wgpu::Adapter selectedAdapter = std::move(adapterData.adapter);
+  const wgpu::Adapter selectedAdapter = std::move(adapterData.adapter);
 
   wgpu::AdapterInfo info;
   selectedAdapter.GetInfo(&info);
