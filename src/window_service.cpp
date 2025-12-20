@@ -8,10 +8,6 @@ void WindowDeleter::operator()(GLFWwindow *ptr) const {
 
 auto WindowService::create(const WindowConfig &config)
     -> tl::expected<std::unique_ptr<WindowService>, std::string> {
-  if (glfwInit() == GLFW_FALSE) {
-    return tl::make_unexpected("Failed to initialize GLFW");
-  }
-
   // クライアントAPIを使用しない（WebGPU用）
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
   // フレームバッファを透明にする

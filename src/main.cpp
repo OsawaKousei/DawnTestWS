@@ -1,4 +1,5 @@
 #include "application_service.hpp"
+#include "glfw_context.hpp"
 #include "graphics_service.hpp"
 #include "window_config.hpp"
 #include "window_service.hpp"
@@ -9,6 +10,14 @@
 #include <webgpu/webgpu_cpp.h>
 
 auto main() -> int {
+  // 0. GlfwContext::create()
+  auto glfwContextResult = GlfwContext::create();
+  if (!glfwContextResult) {
+    fmt::print(stderr, "Error: {}\n", glfwContextResult.error());
+    return -1;
+  }
+  auto glfwContext = std::move(*glfwContextResult);
+
   const WindowConfig windowConfig = {.width = 800, .height = 600, .title = "Dawn WebGPU Triangle"};
 
   // 1. WindowService::create()
@@ -58,8 +67,6 @@ auto main() -> int {
       ApplicationService::create(std::move(windowService), std::move(graphicsService));
 
   appService->run();
-
-  glfwTerminate();
 
   return 0;
 }
