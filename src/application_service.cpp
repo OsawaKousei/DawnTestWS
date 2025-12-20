@@ -9,7 +9,7 @@ struct ApplicationService::Impl {
   std::unique_ptr<GraphicsService> graphicsService;
 };
 
-ApplicationService::ApplicationService(PrivateKey, std::unique_ptr<WindowService> windowService,
+ApplicationService::ApplicationService(PrivateKey key, std::unique_ptr<WindowService> windowService,
                                        std::unique_ptr<GraphicsService> graphicsService)
     : impl_(std::make_unique<Impl>()) {
   impl_->windowService = std::move(windowService);

@@ -71,7 +71,7 @@ private:
   };
 
 public:
-  explicit WindowService(PrivateKey, GLFWwindow *window);
+  explicit WindowService(PrivateKey key, GLFWwindow *window);
 
 private:
   UniqueWindow window_;

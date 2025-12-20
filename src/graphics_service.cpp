@@ -190,7 +190,7 @@ auto GraphicsService::resize(int width, int height) -> void {
 
 auto GraphicsService::tick() -> void { instance_.ProcessEvents(); }
 
-GraphicsService::GraphicsService(PrivateKey) {}
+GraphicsService::GraphicsService(PrivateKey key) {}
 
 auto GraphicsService::createPipeline() -> tl::expected<void, std::string> {
   wgpu::ShaderSourceWGSL wgslDesc;

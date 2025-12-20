@@ -39,7 +39,7 @@ private:
   };
 
 public:
-  explicit ApplicationService(PrivateKey, std::unique_ptr<WindowService> windowService,
+  explicit ApplicationService(PrivateKey key, std::unique_ptr<WindowService> windowService,
                               std::unique_ptr<GraphicsService> graphicsService);
 
 private:

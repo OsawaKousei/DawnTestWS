@@ -61,7 +61,7 @@ private:
   };
 
 public:
-  explicit GraphicsService(PrivateKey);
+  explicit GraphicsService(PrivateKey key);
 
 private:
   auto createPipeline() -> tl::expected<void, std::string>;

@@ -17,6 +17,7 @@ auto WindowService::create(const WindowConfig &config)
   // フレームバッファを透明にする
   glfwWindowHint(GLFW_TRANSPARENT_FRAMEBUFFER, GLFW_TRUE);
 
+  // NOLINTNEXTLINE(misc-const-correctness)
   GLFWwindow *const rawWindow =
       glfwCreateWindow(config.width, config.height, config.title.c_str(), nullptr, nullptr);
   if (rawWindow == nullptr) {
@@ -46,4 +47,4 @@ auto WindowService::getFramebufferSize() const -> std::pair<int, int> {
   return {width, height};
 }
 
-WindowService::WindowService(PrivateKey, GLFWwindow *window) : window_(window) {}
+WindowService::WindowService(PrivateKey key, GLFWwindow *window) : window_(window) {}
