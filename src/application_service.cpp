@@ -4,6 +4,9 @@
 
 #include <fmt/core.h>
 
+/**
+ * @brief ApplicationService の実装詳細を保持する構造体 (Pimpl イディオム)
+ */
 struct ApplicationService::Impl {
   std::unique_ptr<WindowService> windowService;
   std::unique_ptr<GraphicsService> graphicsService;
@@ -21,25 +24,27 @@ ApplicationService::~ApplicationService() = default;
 auto ApplicationService::create(std::unique_ptr<WindowService> windowService,
                                 std::unique_ptr<GraphicsService> graphicsService)
     -> std::unique_ptr<ApplicationService> {
+  // PrivateKey を渡してコンストラクタを呼び出す
   return std::make_unique<ApplicationService>(PrivateKey{}, std::move(windowService),
                                               std::move(graphicsService));
 }
 
 auto ApplicationService::run() -> void {
+  // メインループ: ウィンドウが閉じられるまで継続
   while (!impl_->windowService->shouldClose()) {
-    // 入力処理
+    // 1. 入力イベントの処理 (キーボード、マウスなど)
     impl_->windowService->pollEvents();
 
-    // 状態同期 (resize)
+    // 2. ウィンドウサイズとグラフィックスコンテキストの同期
     // Note: 簡易的な実装として、毎フレームサイズを取得して更新する
     // 本来はコールバック等で最適化すべきだが、Phase 1ではこれで十分
     auto size = impl_->windowService->getFramebufferSize();
     impl_->graphicsService->resize(size.first, size.second);
 
-    // WebGPU イベント処理
+    // 3. WebGPU 内部イベントの処理 (非同期コールバックの実行など)
     impl_->graphicsService->tick();
 
-    // 描画
+    // 4. 描画コマンドの発行と画面更新
     impl_->graphicsService->render();
   }
 }

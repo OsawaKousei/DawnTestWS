@@ -76,7 +76,9 @@ Docker コンテナを使用してプロジェクトをビルドします。
 │   ├── build.sh            # ビルド実行スクリプト
 │   └── init.sh             # 初期化スクリプト
 └── src/                    # ソースコード
-    ├── main.cpp            # エントリーポイント
+    ├── main.cpp            # エントリーポイント（依存関係の構築と注入）
+    ├── application_service.* # アプリケーション全体の制御
+    ├── glfw_wrapper.*      # GLFW ライブラリの RAII ラッパー
     ├── graphics_service.*  # WebGPU レンダリングロジック
     ├── window_service.*    # GLFW ウィンドウ管理
     └── window_config.hpp   # ウィンドウ設定
