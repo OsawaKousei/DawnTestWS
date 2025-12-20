@@ -10,6 +10,26 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # スタティックライブラリを他で再利用しやすくするため、-fPIC を付与
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
+# --- 依存関係の定義 ---
+include(FetchContent)
+
+# 1. tl::expected
+set(EXPECTED_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(
+  expected
+  GIT_REPOSITORY https://github.com/TartanLlama/expected.git
+  GIT_TAG        v1.3.1
+)
+FetchContent_MakeAvailable(expected)
+
+# 2. fmt
+FetchContent_Declare(
+  fmt
+  GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+  GIT_TAG        12.1.0
+)
+FetchContent_MakeAvailable(fmt)
+
 # --- 3. Dawn ビルドオプション (add_subdirectory 前に CACHE で設定) ---
 # 基本戦略: 必要なもの以外すべて OFF にしてビルド速度と安定性を優先
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
@@ -44,14 +64,28 @@ add_subdirectory(${DAWN_SOURCE_DIR} "${CMAKE_BINARY_DIR}/dawn_build")
 # --- 5. 実行ファイルの定義 ---
 add_executable(dawn_check src/main.cpp)
 
-# --- 6. インクルードパスの設定 ---
+# --- 6. コンパイルオプション ---
+# Sanitizer のオプション化
+option(ENABLE_SANITIZER "Enable address and undefined sanitizer" ON)
+
+target_compile_options(dawn_check PRIVATE 
+    -Wall -Wextra -Werror 
+    -fno-omit-frame-pointer
+)
+
+if(ENABLE_SANITIZER)
+    target_compile_options(dawn_check PRIVATE -fsanitize=address,undefined)
+    target_link_options(dawn_check PRIVATE -fsanitize=address,undefined)
+endif()
+
+# --- 7. インクルードパスの設定 ---
 # Dawn が生成するヘッダー (webgpu.h 等) は build/gen/include にあるため、
 # ターゲット dawn_headers からパスを引き継ぐのが最も安全です。
 target_include_directories(dawn_check PRIVATE
     ${DAWN_SOURCE_DIR}/include
 )
 
-# --- 7. ライブラリのリンク ---
+# --- 8. ライブラリのリンク ---
 # dawn_native: WebGPUの実装本体
 # dawn_proc:   webgpu.h の関数ポインタを管理するプロシージャ
 # webgpu_cpp:  WebGPUの C++ ラッパー (wgpu::XXX)
@@ -60,5 +94,7 @@ target_link_libraries(dawn_check
     dawn_native
     dawn_proc
     webgpu_cpp
+    fmt::fmt
+    tl::expected
     ${CMAKE_DL_LIBS}
 )
