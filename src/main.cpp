@@ -1,28 +1,13 @@
-#include "features/greeting/greeting_service.hpp"
-#include <fmt/core.h>
-#include <ranges>
-#include <vector>
+#include <dawn/native/DawnNative.h>
+#include <iostream>
+#include <webgpu/webgpu_cpp.h>
 
-auto main() -> int {
-  using namespace features::greeting;
+int main() {
+  // Dawnのネイティブインスタンスを作成
+  auto instance = std::make_unique<dawn::native::Instance>();
 
-  // C++20 Ranges を使用した宣言的なデータ処理
-  const std::vector<GreetingData> users = {{"Alice"}, {""}, {"Bob"}};
-
-  const auto service = GreetingService{};
-
-  auto results =
-      users | std::views::transform([&](const auto &user) -> decltype(service.createMessage(user)) {
-        return service.createMessage(user);
-      });
-
-  for (const auto &res : results) {
-    if (res) {
-      fmt::print("{}\n", *res); // fmt::print による出力
-    } else {
-      fmt::print(stderr, "Error: Invalid user data provided.\n");
-    }
-  }
+  std::cout << "Dawn static library build check: SUCCESS" << std::endl;
+  std::cout << "WebGPU instance created at: " << instance.get() << std::endl;
 
   return 0;
 }

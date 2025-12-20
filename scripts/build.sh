@@ -15,9 +15,9 @@ docker run --rm \
     ${IMAGE_NAME} \
     bash -c "cmake -B build -S . -DCMAKE_BUILD_TYPE=Debug && cmake --build build -j$(nproc)"
 
-if [ -f "${PROJECT_ROOT}/build/app" ]; then
+if [ -f "${PROJECT_ROOT}/build/dawn_check" ]; then
     echo "=== ビルド成功 ==="
-    echo "実行ファイル: ${PROJECT_ROOT}/build/app"
+    echo "実行ファイル: ${PROJECT_ROOT}/build/dawn_check"
 else
     echo "❌ ビルドに失敗しました。"
     exit 1
