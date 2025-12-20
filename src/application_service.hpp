@@ -18,6 +18,11 @@ public:
 
   ~ApplicationService();
 
+  ApplicationService(const ApplicationService &) = delete;
+  auto operator=(const ApplicationService &) -> ApplicationService & = delete;
+  ApplicationService(ApplicationService &&) = delete;
+  auto operator=(ApplicationService &&) -> ApplicationService & = delete;
+
   /**
    * @brief メインループを実行します
    */

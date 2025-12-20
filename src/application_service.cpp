@@ -36,7 +36,7 @@ auto ApplicationService::create(const WindowConfig &config)
 
   // 3. Surface生成
   // WindowService からネイティブウィンドウ情報を取得
-  GLFWwindow *glfwWindow = app->impl_->windowService->getWindow();
+  GLFWwindow *const glfwWindow = app->impl_->windowService->getWindow();
 
   // GraphicsService から Instance を取得
   const wgpu::Instance &instance = app->impl_->graphicsService->getInstance();
@@ -47,7 +47,7 @@ auto ApplicationService::create(const WindowConfig &config)
 
   wgpu::SurfaceDescriptor surfaceDesc;
   surfaceDesc.nextInChain = &xlibDesc;
-  wgpu::Surface surface = instance.CreateSurface(&surfaceDesc);
+  const wgpu::Surface surface = instance.CreateSurface(&surfaceDesc);
 
   if (!surface) {
     return tl::make_unexpected("Failed to create WebGPU surface");
