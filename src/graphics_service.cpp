@@ -134,7 +134,19 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
     return tl::make_unexpected("No suitable WebGPU adapter found.");
   }
 
-  device_ = selectedAdapter.CreateDevice();
+  wgpu::DeviceDescriptor deviceDesc = {};
+  deviceDesc.SetUncapturedErrorCallback(
+      [](const wgpu::Device &, wgpu::ErrorType type, wgpu::StringView message) -> void {
+        fmt::print(stderr, "WebGPU Error: {} - {}\n", (int)type, (std::string_view)message);
+      });
+
+  deviceDesc.SetDeviceLostCallback(
+      wgpu::CallbackMode::AllowSpontaneous,
+      [](const wgpu::Device &, wgpu::DeviceLostReason reason, wgpu::StringView message) -> void {
+        fmt::print(stderr, "WebGPU Device Lost: {} - {}\n", (int)reason, (std::string_view)message);
+      });
+
+  device_ = selectedAdapter.CreateDevice(&deviceDesc);
 
   // Surface Configuration
   wgpu::SurfaceCapabilities capabilities;
