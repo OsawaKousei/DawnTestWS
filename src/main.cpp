@@ -1,13 +1,30 @@
-#include <dawn/native/DawnNative.h>
+#include "graphics_service.hpp"
+#include "window_config.hpp"
+#include "window_service.hpp"
 #include <fmt/core.h>
-#include <webgpu/webgpu_cpp.h>
 
 auto main() -> int {
-  // Dawnのネイティブインスタンスを作成
-  auto instance = std::make_unique<dawn::native::Instance>();
+  const WindowConfig windowConfig = {.width = 800, .height = 600, .title = "Dawn WebGPU Triangle"};
 
-  fmt::print("Dawn static library build check: SUCCESS\n");
-  fmt::print("WebGPU instance created at: {}\n", fmt::ptr(instance.get()));
+  auto windowService = WindowService::create(windowConfig);
+  if (!windowService) {
+    fmt::print(stderr, "Error: {}\n", windowService.error());
+    return -1;
+  }
+
+  // アダプタ選択の前にウィンドウをマップする（元のロジックに従う）
+  (*windowService)->pollEvents();
+
+  auto graphicsService = GraphicsService::create((*windowService)->getWindow());
+  if (!graphicsService) {
+    fmt::print(stderr, "Error: {}\n", graphicsService.error());
+    return -1;
+  }
+
+  while (!(*windowService)->shouldClose()) {
+    (*windowService)->pollEvents();
+    (*graphicsService)->render();
+  }
 
   return 0;
 }
