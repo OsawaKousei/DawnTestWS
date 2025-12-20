@@ -36,6 +36,9 @@ auto ApplicationService::run() -> void {
     auto size = impl_->windowService->getFramebufferSize();
     impl_->graphicsService->resize(size.first, size.second);
 
+    // WebGPU イベント処理
+    impl_->graphicsService->tick();
+
     // 描画
     impl_->graphicsService->render();
   }

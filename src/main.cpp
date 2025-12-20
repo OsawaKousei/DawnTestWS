@@ -59,5 +59,7 @@ auto main() -> int {
 
   appService->run();
 
+  glfwTerminate();
+
   return 0;
 }

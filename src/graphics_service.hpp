@@ -50,6 +50,11 @@ public:
    */
   auto resize(int width, int height) -> void;
 
+  /**
+   * @brief イベントを処理します
+   */
+  auto tick() -> void;
+
 private:
   struct PrivateKey {
     explicit PrivateKey() = default;
@@ -61,6 +66,8 @@ public:
 private:
   auto createPipeline() -> tl::expected<void, std::string>;
 
+  int currentWidth_ = 0;
+  int currentHeight_ = 0;
   wgpu::Instance instance_;
   wgpu::Surface surface_;
   wgpu::Device device_;

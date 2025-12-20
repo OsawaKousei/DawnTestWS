@@ -111,7 +111,16 @@ auto GraphicsService::initializeDevice(wgpu::Surface surface, int width, int hei
   wgpu::SurfaceCapabilities capabilities;
   surface_.GetCapabilities(selectedAdapter, &capabilities);
   const std::span formats(capabilities.formats, capabilities.formatCount);
+
+  // 優先するフォーマットを探す
   preferredFormat_ = formats.front();
+  for (const auto format : formats) {
+    if (format == wgpu::TextureFormat::BGRA8Unorm || format == wgpu::TextureFormat::RGBA8Unorm) {
+      preferredFormat_ = format;
+      break;
+    }
+  }
+
   fmt::print("Selected Surface Format: {}\n", (int)preferredFormat_);
 
   resize(width, height);
@@ -160,6 +169,13 @@ auto GraphicsService::resize(int width, int height) -> void {
     return;
   }
 
+  if (width == currentWidth_ && height == currentHeight_) {
+    return;
+  }
+
+  currentWidth_ = width;
+  currentHeight_ = height;
+
   wgpu::SurfaceConfiguration config = {};
   config.device = device_;
   config.format = preferredFormat_;
@@ -171,6 +187,8 @@ auto GraphicsService::resize(int width, int height) -> void {
 
   surface_.Configure(&config);
 }
+
+auto GraphicsService::tick() -> void { instance_.ProcessEvents(); }
 
 GraphicsService::GraphicsService(PrivateKey) {}
 

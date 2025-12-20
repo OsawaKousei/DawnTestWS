@@ -29,7 +29,6 @@ auto WindowService::create(const WindowConfig &config)
 
 WindowService::~WindowService() {
   window_.reset(); // ウィンドウを先に破棄
-  glfwTerminate();
 }
 
 auto WindowService::getWindow() const -> GLFWwindow * { return window_.get(); }
