@@ -222,7 +222,8 @@ private:
     // Surface Configuration
     wgpu::SurfaceCapabilities capabilities;
     surface_.GetCapabilities(selectedAdapter, &capabilities);
-    preferredFormat_ = capabilities.formats[0];
+    const std::span formats(capabilities.formats, capabilities.formatCount);
+    preferredFormat_ = formats.front();
     fmt::print("Selected Surface Format: {}\n", (int)preferredFormat_);
 
     int width = 0;
