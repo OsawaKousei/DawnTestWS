@@ -1,7 +1,7 @@
 #include "graphics_service.hpp"
 
-#include <GLFW/glfw3native.h>
 #include <algorithm>
+#include <cstring>
 #include <fmt/core.h>
 #include <ranges>
 #include <span>
@@ -27,86 +27,22 @@ constexpr const char *kShaderCode = R"(
 )";
 } // namespace
 
-auto GraphicsService::create(GLFWwindow *window)
-    -> tl::expected<std::unique_ptr<GraphicsService>, std::string> {
+auto GraphicsService::create() -> tl::expected<std::unique_ptr<GraphicsService>, std::string> {
   // privateコンストラクタにアクセスするために new を使用
   auto service = std::unique_ptr<GraphicsService>(new GraphicsService());
-  auto result = service->initialize(window);
-  if (!result) {
-    return tl::make_unexpected(result.error());
-  }
-  return service;
-}
 
-auto GraphicsService::render() -> void {
-  wgpu::SurfaceTexture surfaceTexture;
-  surface_.GetCurrentTexture(&surfaceTexture);
-
-  if (surfaceTexture.status != wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal) {
-    return;
-  }
-
-  const wgpu::TextureView backbufferView = surfaceTexture.texture.CreateView();
-  const wgpu::CommandEncoder encoder = device_.CreateCommandEncoder();
-
-  constexpr wgpu::Color kClearColor = {.r = 0.1, .g = 0.2, .b = 0.3, .a = 1.0};
-
-  wgpu::RenderPassColorAttachment colorAttachment;
-  colorAttachment.view = backbufferView;
-  colorAttachment.loadOp = wgpu::LoadOp::Clear;
-  colorAttachment.storeOp = wgpu::StoreOp::Store;
-  colorAttachment.clearValue = kClearColor;
-
-  wgpu::RenderPassDescriptor renderPassDesc;
-  renderPassDesc.colorAttachmentCount = 1;
-  renderPassDesc.colorAttachments = &colorAttachment;
-
-  const wgpu::RenderPassEncoder pass = encoder.BeginRenderPass(&renderPassDesc);
-  pass.SetPipeline(pipeline_);
-  pass.Draw(3);
-  pass.End();
-
-  const wgpu::CommandBuffer commands = encoder.Finish();
-  device_.GetQueue().Submit(1, &commands);
-  surface_.Present();
-}
-
-auto GraphicsService::resize(int width, int height) -> void {
-  if (width <= 0 || height <= 0) {
-    return;
-  }
-
-  wgpu::SurfaceConfiguration config = {};
-  config.device = device_;
-  config.format = preferredFormat_;
-  config.usage = wgpu::TextureUsage::RenderAttachment;
-  config.width = width;
-  config.height = height;
-  config.presentMode = wgpu::PresentMode::Fifo;
-  config.alphaMode = wgpu::CompositeAlphaMode::Opaque;
-
-  surface_.Configure(&config);
-}
-
-GraphicsService::GraphicsService() = default;
-
-auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::string> {
   // Dawn の初期化
-  // wgpu::CreateInstance
-  // は利用可能なバックエンド（Vulkan等）を自動的に選択してインスタンスを作成します。
-  instance_ = wgpu::CreateInstance();
-  if (!instance_) {
+  service->instance_ = wgpu::CreateInstance();
+  if (!service->instance_) {
     return tl::make_unexpected("Failed to create WebGPU instance");
   }
 
-  // サーフェスの作成
-  wgpu::SurfaceSourceXlibWindow xlibDesc;
-  xlibDesc.display = glfwGetX11Display();
-  xlibDesc.window = glfwGetX11Window(window);
+  return service;
+}
 
-  wgpu::SurfaceDescriptor surfaceDesc;
-  surfaceDesc.nextInChain = &xlibDesc;
-  surface_ = instance_.CreateSurface(&surfaceDesc);
+auto GraphicsService::initializeDevice(wgpu::Surface surface, int width, int height)
+    -> tl::expected<void, std::string> {
+  surface_ = surface;
 
   // Adapter Selection
   wgpu::RequestAdapterOptions options = {};
@@ -179,14 +115,65 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
   preferredFormat_ = formats.front();
   fmt::print("Selected Surface Format: {}\n", (int)preferredFormat_);
 
-  int width = 0;
-  int height = 0;
-  glfwGetFramebufferSize(window, &width, &height);
   resize(width, height);
 
   // Pipeline Creation
   return createPipeline();
 }
+
+auto GraphicsService::getInstance() const -> const wgpu::Instance & { return instance_; }
+
+auto GraphicsService::render() -> void {
+  wgpu::SurfaceTexture surfaceTexture;
+  surface_.GetCurrentTexture(&surfaceTexture);
+
+  if (surfaceTexture.status != wgpu::SurfaceGetCurrentTextureStatus::SuccessOptimal) {
+    return;
+  }
+
+  const wgpu::TextureView backbufferView = surfaceTexture.texture.CreateView();
+  const wgpu::CommandEncoder encoder = device_.CreateCommandEncoder();
+
+  constexpr wgpu::Color kClearColor = {.r = 0.1, .g = 0.2, .b = 0.3, .a = 1.0};
+
+  wgpu::RenderPassColorAttachment colorAttachment;
+  colorAttachment.view = backbufferView;
+  colorAttachment.loadOp = wgpu::LoadOp::Clear;
+  colorAttachment.storeOp = wgpu::StoreOp::Store;
+  colorAttachment.clearValue = kClearColor;
+
+  wgpu::RenderPassDescriptor renderPassDesc;
+  renderPassDesc.colorAttachmentCount = 1;
+  renderPassDesc.colorAttachments = &colorAttachment;
+
+  const wgpu::RenderPassEncoder pass = encoder.BeginRenderPass(&renderPassDesc);
+  pass.SetPipeline(pipeline_);
+  pass.Draw(3);
+  pass.End();
+
+  const wgpu::CommandBuffer commands = encoder.Finish();
+  device_.GetQueue().Submit(1, &commands);
+  surface_.Present();
+}
+
+auto GraphicsService::resize(int width, int height) -> void {
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+
+  wgpu::SurfaceConfiguration config = {};
+  config.device = device_;
+  config.format = preferredFormat_;
+  config.usage = wgpu::TextureUsage::RenderAttachment;
+  config.width = width;
+  config.height = height;
+  config.presentMode = wgpu::PresentMode::Fifo;
+  config.alphaMode = wgpu::CompositeAlphaMode::Opaque;
+
+  surface_.Configure(&config);
+}
+
+GraphicsService::GraphicsService() = default;
 
 auto GraphicsService::createPipeline() -> tl::expected<void, std::string> {
   wgpu::ShaderSourceWGSL wgslDesc;

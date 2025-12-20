@@ -1,6 +1,5 @@
 #pragma once
 
-#include <GLFW/glfw3.h>
 #include <memory>
 #include <string>
 #include <tl/expected.hpp>
@@ -16,11 +15,27 @@ public:
   /**
    * @brief GraphicsService のインスタンスを作成します
    *
-   * @param window GLFWウィンドウへのポインタ
    * @return 成功した場合は GraphicsService のユニークポインタ、失敗した場合はエラーメッセージ
    */
-  static auto create(GLFWwindow *window)
-      -> tl::expected<std::unique_ptr<GraphicsService>, std::string>;
+  static auto create() -> tl::expected<std::unique_ptr<GraphicsService>, std::string>;
+
+  /**
+   * @brief デバイスを初期化します
+   *
+   * @param surface WebGPUサーフェス
+   * @param width 初期幅
+   * @param height 初期高さ
+   * @return 成功した場合は void、失敗した場合はエラーメッセージ
+   */
+  auto initializeDevice(wgpu::Surface surface, int width, int height)
+      -> tl::expected<void, std::string>;
+
+  /**
+   * @brief WebGPUインスタンスを取得します
+   *
+   * @return WebGPUインスタンス
+   */
+  [[nodiscard]] auto getInstance() const -> const wgpu::Instance &;
 
   /**
    * @brief レンダリングを実行します
@@ -38,7 +53,6 @@ public:
 private:
   GraphicsService();
 
-  auto initialize(GLFWwindow *window) -> tl::expected<void, std::string>;
   auto createPipeline() -> tl::expected<void, std::string>;
 
   wgpu::Instance instance_;

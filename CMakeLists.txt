@@ -57,6 +57,8 @@ add_executable(DawnTriangle
     src/window_service.cpp
     src/graphics_service.hpp
     src/graphics_service.cpp
+    src/application_service.hpp
+    src/application_service.cpp
 )
 
 # マクロ定義（GLFWのネイティブアクセス用）

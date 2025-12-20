@@ -1,30 +1,17 @@
-#include "graphics_service.hpp"
+#include "application_service.hpp"
 #include "window_config.hpp"
-#include "window_service.hpp"
 #include <fmt/core.h>
 
 auto main() -> int {
   const WindowConfig windowConfig = {.width = 800, .height = 600, .title = "Dawn WebGPU Triangle"};
 
-  auto windowService = WindowService::create(windowConfig);
-  if (!windowService) {
-    fmt::print(stderr, "Error: {}\n", windowService.error());
+  auto appService = ApplicationService::create(windowConfig);
+  if (!appService) {
+    fmt::print(stderr, "Error: {}\n", appService.error());
     return -1;
   }
 
-  // アダプタ選択の前にウィンドウをマップする（元のロジックに従う）
-  (*windowService)->pollEvents();
-
-  auto graphicsService = GraphicsService::create((*windowService)->getWindow());
-  if (!graphicsService) {
-    fmt::print(stderr, "Error: {}\n", graphicsService.error());
-    return -1;
-  }
-
-  while (!(*windowService)->shouldClose()) {
-    (*windowService)->pollEvents();
-    (*graphicsService)->render();
-  }
+  (*appService)->run();
 
   return 0;
 }
