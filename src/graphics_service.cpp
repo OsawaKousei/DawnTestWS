@@ -88,14 +88,16 @@ auto GraphicsService::resize(int width, int height) -> void {
   surface_.Configure(&config);
 }
 
-GraphicsService::GraphicsService() : procs_{} {}
+GraphicsService::GraphicsService() {}
 
 auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::string> {
   // Dawn の初期化
-  procs_ = dawn::native::GetProcs();
-  dawnProcSetProcs(&procs_);
-  nativeInstance_ = std::make_unique<dawn::native::Instance>();
-  instance_ = wgpu::Instance(nativeInstance_->Get());
+  // wgpu::CreateInstance
+  // は利用可能なバックエンド（Vulkan等）を自動的に選択してインスタンスを作成します。
+  instance_ = wgpu::CreateInstance();
+  if (!instance_) {
+    return tl::make_unexpected("Failed to create WebGPU instance");
+  }
 
   // サーフェスの作成
   wgpu::SurfaceSourceXlibWindow xlibDesc;
@@ -109,31 +111,50 @@ auto GraphicsService::initialize(GLFWwindow *window) -> tl::expected<void, std::
   // Adapter Selection
   wgpu::RequestAdapterOptions options = {};
   options.compatibleSurface = surface_;
+  options.powerPreference = wgpu::PowerPreference::HighPerformance;
 
-  auto nativeAdapters = nativeInstance_->EnumerateAdapters(&options);
+  struct AdapterData {
+    wgpu::Adapter adapter = nullptr;
+    bool requestEnded = false;
+  };
+  AdapterData adapterData;
 
-  // Use std::ranges to find DiscreteGPU
-  auto adapterIt = std::ranges::find_if(nativeAdapters, [](const auto &nativeAdapter) -> bool {
-    const wgpu::Adapter adapter(nativeAdapter.Get());
-    wgpu::AdapterInfo info;
-    adapter.GetInfo(&info);
-    return info.adapterType == wgpu::AdapterType::DiscreteGPU;
-  });
+  auto onAdapterRequest = [](WGPURequestAdapterStatus status, WGPUAdapter adapter,
+                             WGPUStringView message, void *userdata, void *userdata2) {
+    auto *data = static_cast<AdapterData *>(userdata);
+    if (status == WGPURequestAdapterStatus_Success) {
+      data->adapter = wgpu::Adapter::Acquire(adapter);
+    } else {
+      std::string_view msg(message.data, message.length != WGPU_STRLEN
+                                             ? message.length
+                                             : (message.data ? strlen(message.data) : 0));
+      fmt::print(stderr, "Could not get WebGPU adapter: {}\n", msg.empty() ? "Unknown error" : msg);
+    }
+    data->requestEnded = true;
+  };
 
-  wgpu::Adapter selectedAdapter;
-  if (adapterIt != nativeAdapters.end()) {
-    selectedAdapter = wgpu::Adapter(adapterIt->Get());
-    wgpu::AdapterInfo info;
-    selectedAdapter.GetInfo(&info);
-    fmt::print("Selected Adapter: {} (Discrete GPU)\n", std::string_view(info.device));
-  } else if (!nativeAdapters.empty()) {
-    selectedAdapter = wgpu::Adapter(nativeAdapters.front().Get());
-    wgpu::AdapterInfo info;
-    selectedAdapter.GetInfo(&info);
-    fmt::print("Selected Adapter (Fallback): {}\n", std::string_view(info.device));
-  } else {
-    return tl::make_unexpected("No suitable WebGPU adapter found.");
+  // WGPURequestAdapterCallbackInfo 構造体を使用する
+  WGPURequestAdapterCallbackInfo callbackInfo = {};
+  callbackInfo.mode = WGPUCallbackMode_AllowSpontaneous;
+  callbackInfo.callback = onAdapterRequest;
+  callbackInfo.userdata1 = &adapterData;
+
+  wgpuInstanceRequestAdapter(
+      instance_.Get(), reinterpret_cast<const WGPURequestAdapterOptions *>(&options), callbackInfo);
+
+  while (!adapterData.requestEnded) {
+    instance_.ProcessEvents();
   }
+
+  if (!adapterData.adapter) {
+    return tl::make_unexpected("Failed to create WebGPU adapter");
+  }
+
+  wgpu::Adapter selectedAdapter = std::move(adapterData.adapter);
+
+  wgpu::AdapterInfo info;
+  selectedAdapter.GetInfo(&info);
+  fmt::print("Selected Adapter: {}\n", std::string_view(info.device));
 
   wgpu::DeviceDescriptor deviceDesc = {};
   deviceDesc.SetUncapturedErrorCallback(

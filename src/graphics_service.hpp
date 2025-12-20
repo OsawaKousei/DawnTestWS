@@ -1,8 +1,6 @@
 #pragma once
 
 #include <GLFW/glfw3.h>
-#include <dawn/dawn_proc.h>
-#include <dawn/native/DawnNative.h>
 #include <memory>
 #include <string>
 #include <tl/expected.hpp>
@@ -43,8 +41,6 @@ private:
   auto initialize(GLFWwindow *window) -> tl::expected<void, std::string>;
   auto createPipeline() -> tl::expected<void, std::string>;
 
-  DawnProcTable procs_ = {};
-  std::unique_ptr<dawn::native::Instance> nativeInstance_;
   wgpu::Instance instance_;
   wgpu::Surface surface_;
   wgpu::Device device_;
